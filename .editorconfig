@@ -32,3 +32,11 @@ dotnet_naming_symbols.private_fields.applicable_kinds = field
 dotnet_naming_symbols.private_fields.applicable_accessibilities = private
 dotnet_naming_style.camel_case_underscore.capitalization = camel_case
 dotnet_naming_style.camel_case_underscore.required_prefix = _
+
+# EF Core migrations are generated code
+[**/Migrations/*.cs]
+generated_code = true
+csharp_style_namespace_declarations = block_scoped:none
+csharp_using_directive_placement = outside_namespace:none
+dotnet_diagnostic.IDE0161.severity = none
+dotnet_diagnostic.IDE0065.severity = none
