@@ -9,9 +9,10 @@ DotNetEnv.Env.TraversePath().NoClobber().Load();
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddApi();
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApiDocs();
 builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddJwtAuthentication(builder.Configuration);
+builder.Services.AddHttpPolicies();
 builder.Services.AddFeatures();
 
 var app = builder.Build();
@@ -25,9 +26,11 @@ await app.InitializeDatabaseAsync();
 app.UseExceptionHandler(new ExceptionHandlerOptions { SuppressDiagnosticsCallback = _ => true });
 app.UseStatusCodePages();
 
-app.MapOpenApi();
+app.UseResponseCompression();
+//app.UseHttpsRedirection();
+app.UseRateLimiter();
 
-app.UseHttpsRedirection();
+app.UseOpenApiDocs();
 
 app.UseAuthentication();
 app.UseAuthorization();

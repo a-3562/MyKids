@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using FluentValidation;
+using Microsoft.AspNetCore.WebUtilities;
 using MyKids.Api.Common.Errors;
 using MyKids.Api.Common.Validation;
 
@@ -27,6 +28,7 @@ public static class ApiExtensions
             {
                 context.ProblemDetails.Instance ??=
                     $"{context.HttpContext.Request.Method} {context.HttpContext.Request.Path}";
+                context.ProblemDetails.Title ??= ReasonPhrases.GetReasonPhrase(context.ProblemDetails.Status ?? 500);
                 context.ProblemDetails.Extensions.TryAdd("traceId", context.HttpContext.TraceIdentifier);
             });
 
