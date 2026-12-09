@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using MyKids.Api.Infrastructure.Data;
 using MyKids.Api.Infrastructure.Extensions;
 
@@ -10,8 +11,13 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddApi();
 builder.Services.AddOpenApi();
 builder.Services.AddDatabase(builder.Configuration);
+builder.Services.AddJwtAuthentication(builder.Configuration);
+builder.Services.AddFeatures();
 
 var app = builder.Build();
+
+// Fail on invalid settings (for example a weak JWT key) before touching the database.
+app.Services.GetRequiredService<IStartupValidator>().Validate();
 
 await app.InitializeDatabaseAsync();
 
@@ -22,6 +28,9 @@ app.UseStatusCodePages();
 app.MapOpenApi();
 
 app.UseHttpsRedirection();
+
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 
