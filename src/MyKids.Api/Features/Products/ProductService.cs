@@ -11,8 +11,6 @@ namespace MyKids.Api.Features.Products;
 
 public sealed class ProductService(AppDbContext db, ICurrentUser currentUser)
 {
-    private const int MaxConcurrencyAttempts = 5;
-
     public async Task<PagedResult<ProductResponse>> ListAsync(ProductQuery query, CancellationToken cancellationToken)
     {
         var products = db.Products.AsNoTracking().Where(p => p.IsActive);
@@ -105,26 +103,17 @@ public sealed class ProductService(AppDbContext db, ICurrentUser currentUser)
     /// Adds or removes stock. If another request changed the product at the same time,
     /// the change is retried on fresh data instead of failing.
     /// </summary>
-    public async Task<ProductResponse> AdjustStockAsync(Guid id, AdjustStockRequest request, CancellationToken cancellationToken)
+    public Task<ProductResponse> AdjustStockAsync(Guid id, AdjustStockRequest request, CancellationToken cancellationToken)
     {
-        for (var attempt = 1; ; attempt++)
+        return db.RetryOnConflictAsync(async () =>
         {
             var product = await FindActiveAsync(id, cancellationToken);
             db.InventoryAdjustments.Add(
                 product.AdjustStock(request.QuantityChange, request.Reason, performedBy: currentUser.Id));
 
-            try
-            {
-                await db.SaveChangesAsync(cancellationToken);
-                return MapToResponse(product);
-            }
-            catch (DbUpdateConcurrencyException) when (attempt < MaxConcurrencyAttempts)
-            {
-                db.ChangeTracker.Clear();
-                // A short random pause so requests that collided don't retry in lockstep.
-                await Task.Delay(Random.Shared.Next(10, 50) * attempt, cancellationToken);
-            }
-        }
+            await db.SaveChangesAsync(cancellationToken);
+            return MapToResponse(product);
+        }, cancellationToken);
     }
 
     public async Task<PagedResult<InventoryAdjustmentResponse>> GetHistoryAsync(

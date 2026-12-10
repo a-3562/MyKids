@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.OpenApi;
@@ -34,6 +35,20 @@ public static class OpenApiExtensions
                     BearerFormat = "JWT",
                     Description = "Paste the accessToken from /auth/login (without the word Bearer)."
                 };
+                return Task.CompletedTask;
+            });
+
+            // Query binding ignores case, so show query parameters in camelCase like the JSON bodies.
+            options.AddOperationTransformer((operation, _, _) =>
+            {
+                foreach (var parameter in operation.Parameters?.OfType<OpenApiParameter>() ?? [])
+                {
+                    if (parameter is { In: ParameterLocation.Query, Name: { Length: > 0 } name })
+                    {
+                        parameter.Name = JsonNamingPolicy.CamelCase.ConvertName(name);
+                    }
+                }
+
                 return Task.CompletedTask;
             });
 
