@@ -13,6 +13,14 @@ public sealed class OrderQuery : PaginationQuery
     public OrderStatus? Status { get; init; }
 }
 
+/// <summary>Admin order list filters. All filters are optional and combined with AND.</summary>
+public sealed class AdminOrderQuery : PaginationQuery
+{
+    public OrderStatus? Status { get; init; }
+
+    public Guid? CustomerId { get; init; }
+}
+
 public sealed record OrderItemResponse(
     Guid ProductId,
     string ProductName,
@@ -31,6 +39,7 @@ public sealed record OrderResponse(
 
 public sealed record OrderSummaryResponse(
     Guid Id,
+    Guid CustomerId,
     OrderStatus Status,
     decimal TotalAmount,
     int ItemCount,

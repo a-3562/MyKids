@@ -60,7 +60,29 @@ public sealed class OrderService(AppDbContext db, ICurrentUser currentUser)
         return await orders
             .OrderByDescending(o => o.CreatedAt)
             .ThenBy(o => o.Id)
-            .Select(o => new OrderSummaryResponse(o.Id, o.Status, o.TotalAmount, o.Items.Count, o.CreatedAt))
+            .Select(ToSummary)
+            .ToPagedResultAsync(query, cancellationToken);
+    }
+
+    /// <summary>Every order in the system, newest first (Admin).</summary>
+    public async Task<PagedResult<OrderSummaryResponse>> ListAllAsync(AdminOrderQuery query, CancellationToken cancellationToken)
+    {
+        var orders = db.Orders.AsNoTracking().AsQueryable();
+
+        if (query.Status is { } status)
+        {
+            orders = orders.Where(o => o.Status == status);
+        }
+
+        if (query.CustomerId is { } customerId)
+        {
+            orders = orders.Where(o => o.CustomerId == customerId);
+        }
+
+        return await orders
+            .OrderByDescending(o => o.CreatedAt)
+            .ThenBy(o => o.Id)
+            .Select(ToSummary)
             .ToPagedResultAsync(query, cancellationToken);
     }
 
@@ -80,6 +102,50 @@ public sealed class OrderService(AppDbContext db, ICurrentUser currentUser)
             ?? throw new NotFoundException("Order", id);
     }
 
+    /// <summary>
+    /// Cancels a Pending order and puts its stock back. Customers can cancel their own orders;
+    /// admins can cancel any. Paid, Cancelled and Failed orders return 409.
+    /// </summary>
+    public Task<OrderResponse> CancelAsync(Guid id, CancellationToken cancellationToken)
+    {
+        return db.RetryOnConflictAsync(async () =>
+        {
+            var order = await FindOwnedOrderAsync(id, cancellationToken);
+            order.Cancel();
+
+            // Soft-deleted products still get their stock back (orders keep a reference to them).
+            var productIds = order.Items.Select(i => i.ProductId).ToList();
+            var products = await db.Products
+                .Where(p => productIds.Contains(p.Id))
+                .ToDictionaryAsync(p => p.Id, cancellationToken);
+
+            foreach (var item in order.Items)
+            {
+                if (!products.TryGetValue(item.ProductId, out var product))
+                {
+                    throw new NotFoundException("Product", item.ProductId);
+                }
+
+                db.InventoryAdjustments.Add(
+                    product.AdjustStock(item.Quantity, AdjustmentReason.OrderCancelled, order.Id, currentUser.Id));
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
+            return MapToResponse(order);
+        }, cancellationToken);
+    }
+
+    private async Task<Order> FindOwnedOrderAsync(Guid id, CancellationToken cancellationToken)
+    {
+        var isAdmin = currentUser.IsAdmin;
+        var userId = currentUser.Id;
+
+        return await db.Orders
+            .Include(o => o.Items)
+            .FirstOrDefaultAsync(o => o.Id == id && (isAdmin || o.CustomerId == userId), cancellationToken)
+            ?? throw new NotFoundException("Order", id);
+    }
+
     private static readonly Expression<Func<Order, OrderResponse>> ToResponse = o => new OrderResponse(
         o.Id,
         o.CustomerId,
@@ -91,6 +157,9 @@ public sealed class OrderService(AppDbContext db, ICurrentUser currentUser)
             .ToList(),
         o.CreatedAt,
         o.UpdatedAt);
+
+    private static readonly Expression<Func<Order, OrderSummaryResponse>> ToSummary = o =>
+        new OrderSummaryResponse(o.Id, o.CustomerId, o.Status, o.TotalAmount, o.Items.Count, o.CreatedAt);
 
     private static readonly Func<Order, OrderResponse> MapToResponse = ToResponse.Compile();
 }

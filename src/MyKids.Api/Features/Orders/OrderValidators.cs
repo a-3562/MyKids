@@ -29,3 +29,12 @@ public sealed class OrderQueryValidator : PaginationQueryValidator<OrderQuery>
         RuleFor(x => x.Status).IsInEnum();
     }
 }
+
+public sealed class AdminOrderQueryValidator : PaginationQueryValidator<AdminOrderQuery>
+{
+    public AdminOrderQueryValidator()
+    {
+        RuleFor(x => x.Status).IsInEnum();
+        RuleFor(x => x.CustomerId).NotEmpty().When(x => x.CustomerId is not null);
+    }
+}

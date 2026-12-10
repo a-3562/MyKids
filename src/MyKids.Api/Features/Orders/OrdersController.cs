@@ -40,4 +40,16 @@ public sealed class OrdersController(OrderService orderService) : ControllerBase
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
     public async Task<OrderResponse> Get(Guid id, CancellationToken cancellationToken) =>
         await orderService.GetAsync(id, cancellationToken);
+
+    /// <summary>
+    /// Cancels a Pending order and restores its stock. Customers cancel their own orders; admins can cancel any.
+    /// Paid, Cancelled and Failed orders cannot be cancelled (409).
+    /// </summary>
+    [HttpPost("{id:guid}/cancel")]
+    [Authorize]
+    [ProducesResponseType<OrderResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status404NotFound)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
+    public async Task<OrderResponse> Cancel(Guid id, CancellationToken cancellationToken) =>
+        await orderService.CancelAsync(id, cancellationToken);
 }
