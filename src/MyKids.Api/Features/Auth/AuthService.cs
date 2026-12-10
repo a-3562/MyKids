@@ -13,7 +13,8 @@ public sealed class AuthService(AppDbContext db, IPasswordHasher passwordHasher,
     // and response timing does not reveal which emails are registered.
     private static readonly Lazy<string> DummyHash = new(() => BCrypt.Net.BCrypt.HashPassword(Guid.NewGuid().ToString(), 12));
 
-    public async Task<AuthResponse> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
+    /// <summary>Creates the account only. The client must call login to get a token.</summary>
+    public async Task<UserResponse> RegisterAsync(RegisterRequest request, CancellationToken cancellationToken)
     {
         var email = User.NormalizeEmail(request.Email);
 
@@ -35,7 +36,7 @@ public sealed class AuthService(AppDbContext db, IPasswordHasher passwordHasher,
             throw new ConflictException("An account with this email already exists.");
         }
 
-        return CreateResponse(user);
+        return new UserResponse(user.Id, user.Email, user.FullName, user.Role);
     }
 
     /// <returns>The token, or <c>null</c> when the email or password is wrong.</returns>

@@ -89,7 +89,7 @@ public static class OpenApiExtensions
     /// <summary>Serves the OpenAPI document at /openapi/v1.json and Swagger UI at /swagger.</summary>
     public static WebApplication UseOpenApiDocs(this WebApplication app)
     {
-        app.MapOpenApi();
+        app.MapOpenApi().AllowAnonymous().DisableRateLimiting();
         app.UseSwaggerUI(options =>
         {
             options.SwaggerEndpoint("/openapi/v1.json", "MyKids API v1");

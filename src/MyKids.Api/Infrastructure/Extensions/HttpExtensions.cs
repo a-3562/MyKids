@@ -12,13 +12,21 @@ public static class HttpExtensions
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
 
-            // Every endpoint: 100 requests per minute per client IP.
+            // API endpoints: 5 requests per minute per client IP.
+            // Swagger, OpenAPI and health are excluded so docs stay usable.
             options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
-                RateLimitPartition.GetFixedWindowLimiter(ClientIp(context), _ => PerMinute(100)));
+            {
+                if (IsExcludedFromRateLimit(context.Request.Path))
+                {
+                    return RateLimitPartition.GetNoLimiter("docs-and-health");
+                }
 
-            // Login and register: 10 requests per minute per client IP.
+                return RateLimitPartition.GetFixedWindowLimiter(ClientIp(context), _ => PerMinute(5));
+            });
+
+            // Login and register: 5 requests per minute per client IP.
             options.AddPolicy(RateLimitPolicies.Auth, context =>
-                RateLimitPartition.GetFixedWindowLimiter(ClientIp(context), _ => PerMinute(10)));
+                RateLimitPartition.GetFixedWindowLimiter(ClientIp(context), _ => PerMinute(5)));
         });
 
         services.AddResponseCompression(options =>
@@ -32,6 +40,11 @@ public static class HttpExtensions
 
     private static string ClientIp(HttpContext context) =>
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+
+    private static bool IsExcludedFromRateLimit(PathString path) =>
+        path.StartsWithSegments("/swagger")
+        || path.StartsWithSegments("/openapi")
+        || path.StartsWithSegments("/health");
 
     private static FixedWindowRateLimiterOptions PerMinute(int permits) => new()
     {

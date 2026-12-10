@@ -11,22 +11,22 @@ namespace MyKids.Api.Features.Auth;
 [Tags("Auth")]
 public sealed class AuthController(AuthService authService, ICurrentUser currentUser) : ControllerBase
 {
-    /// <summary>Creates a customer account and returns an access token.</summary>
-    /// <response code="201">Account created; use accessToken for Authorize.</response>
+    /// <summary>Creates a customer account. Call POST /auth/login afterwards to get a token.</summary>
+    /// <response code="201">Account created (no token). Use login next.</response>
     /// <response code="400">Validation failed.</response>
     /// <response code="409">Email is already registered.</response>
     /// <response code="429">Too many auth attempts from this IP.</response>
     [HttpPost("register")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.Auth)]
-    [ProducesResponseType<AuthResponse>(StatusCodes.Status201Created)]
+    [ProducesResponseType<UserResponse>(StatusCodes.Status201Created)]
     [ProducesResponseType<ValidationProblemDetails>(StatusCodes.Status400BadRequest)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status409Conflict)]
     [ProducesResponseType<ProblemDetails>(StatusCodes.Status429TooManyRequests)]
     public async Task<IActionResult> Register(RegisterRequest request, CancellationToken cancellationToken)
     {
-        var response = await authService.RegisterAsync(request, cancellationToken);
-        return CreatedAtAction(nameof(Me), null, response);
+        var user = await authService.RegisterAsync(request, cancellationToken);
+        return CreatedAtAction(nameof(Me), null, user);
     }
 
     /// <summary>Exchanges email and password for an access token.</summary>

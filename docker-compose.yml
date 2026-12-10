@@ -5,7 +5,8 @@ services:
     image: mcr.microsoft.com/mssql/server:2022-latest
     # SQL Server has no ARM image; on Apple Silicon Docker runs it through Rosetta.
     platform: linux/amd64
-    container_name: mykids-sqlserver
+    # No fixed container_name: Compose owns the name, so a leftover container
+    # from an earlier attempt cannot block `docker compose up`.
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_SA_PASSWORD: ${SA_PASSWORD:?SA_PASSWORD must be set in .env}
@@ -26,7 +27,6 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    container_name: mykids-api
     ports:
       - "8080:8080"
     env_file:
