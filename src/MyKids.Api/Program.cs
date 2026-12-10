@@ -13,6 +13,7 @@ builder.Services.AddOpenApiDocs();
 builder.Services.AddDatabase(builder.Configuration);
 builder.Services.AddJwtAuthentication(builder.Configuration);
 builder.Services.AddHttpPolicies();
+builder.Services.AddHealthChecksEndpoints();
 builder.Services.AddFeatures();
 
 var app = builder.Build();
@@ -35,6 +36,7 @@ app.UseOpenApiDocs();
 app.UseAuthentication();
 app.UseAuthorization();
 
+app.MapHealthCheckEndpoints();
 app.MapControllers();
 
 await app.RunAsync();
