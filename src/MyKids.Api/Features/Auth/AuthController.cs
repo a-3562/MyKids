@@ -8,9 +8,14 @@ namespace MyKids.Api.Features.Auth;
 
 [ApiController]
 [Route("auth")]
+[Tags("Auth")]
 public sealed class AuthController(AuthService authService, ICurrentUser currentUser) : ControllerBase
 {
     /// <summary>Creates a customer account and returns an access token.</summary>
+    /// <response code="201">Account created; use accessToken for Authorize.</response>
+    /// <response code="400">Validation failed.</response>
+    /// <response code="409">Email is already registered.</response>
+    /// <response code="429">Too many auth attempts from this IP.</response>
     [HttpPost("register")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.Auth)]
@@ -25,6 +30,10 @@ public sealed class AuthController(AuthService authService, ICurrentUser current
     }
 
     /// <summary>Exchanges email and password for an access token.</summary>
+    /// <response code="200">Login succeeded; paste accessToken into Authorize.</response>
+    /// <response code="400">Validation failed.</response>
+    /// <response code="401">Email or password is wrong.</response>
+    /// <response code="429">Too many auth attempts from this IP.</response>
     [HttpPost("login")]
     [AllowAnonymous]
     [EnableRateLimiting(RateLimitPolicies.Auth)]
@@ -41,10 +50,12 @@ public sealed class AuthController(AuthService authService, ICurrentUser current
     }
 
     /// <summary>Returns the account of the caller's token.</summary>
+    /// <response code="200">The authenticated user.</response>
+    /// <response code="401">Missing or invalid token.</response>
     [HttpGet("me")]
     [Authorize]
     [ProducesResponseType<UserResponse>(StatusCodes.Status200OK)]
-    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType<ProblemDetails>(StatusCodes.Status401Unauthorized)]
     public async Task<UserResponse> Me(CancellationToken cancellationToken) =>
         await authService.GetUserAsync(currentUser.Id, cancellationToken);
 }

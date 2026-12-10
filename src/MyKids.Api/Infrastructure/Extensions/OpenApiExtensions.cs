@@ -23,7 +23,11 @@ public static class OpenApiExtensions
                 {
                     Title = "MyKids API",
                     Version = "v1",
-                    Description = "E-commerce orders and payments. Log in with POST /auth/login, then click Authorize and paste the accessToken."
+                    Description =
+                        "E-commerce products, orders and payments.\n\n" +
+                        "1. Call POST /auth/login (seeded: sara@mykids.local or admin@mykids.local).\n" +
+                        "2. Click Authorize and paste the accessToken (without the word Bearer).\n" +
+                        "3. Try endpoints under Products, Orders and Payments. Admin routes need the admin token."
                 };
 
                 document.Components ??= new OpenApiComponents();

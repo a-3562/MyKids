@@ -29,6 +29,16 @@ public sealed class ProductQuery : PaginationQuery
     public ProductSort SortBy { get; init; } = ProductSort.Name;
 }
 
+/// <summary>Creates a product. A positive initialStock is written to the inventory history.</summary>
+/// <example>
+/// {
+///   "name": "Wooden Train Set",
+///   "description": "Classic wooden train with tracks.",
+///   "category": "Toys",
+///   "price": 29.99,
+///   "initialStock": 25
+/// }
+/// </example>
 public sealed record CreateProductRequest(
     string Name,
     string? Description,
@@ -40,6 +50,12 @@ public sealed record CreateProductRequest(
 /// Partial update: only the fields you send are changed; omitted or null fields keep their value.
 /// Send an empty description ("") to clear it.
 /// </summary>
+/// <example>
+/// {
+///   "name": "Wooden Train Set (Deluxe)",
+///   "price": 34.99
+/// }
+/// </example>
 public sealed record UpdateProductRequest(
     string? Name,
     string? Description,
@@ -47,6 +63,12 @@ public sealed record UpdateProductRequest(
     decimal? Price);
 
 /// <summary>Positive quantity adds stock, negative removes it.</summary>
+/// <example>
+/// {
+///   "quantityChange": 10,
+///   "reason": "Restock"
+/// }
+/// </example>
 public sealed record AdjustStockRequest(int QuantityChange, AdjustmentReason Reason);
 
 public sealed record ProductResponse(

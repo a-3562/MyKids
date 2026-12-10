@@ -8,6 +8,7 @@ namespace MyKids.Api.Features.Orders;
 [ApiController]
 [Route("admin/orders")]
 [Authorize(Roles = nameof(UserRole.Admin))]
+[Tags("Admin")]
 public sealed class AdminOrdersController(OrderService orderService) : ControllerBase
 {
     /// <summary>Lists every order, newest first (Admin). Filter by status and customer if needed.</summary>

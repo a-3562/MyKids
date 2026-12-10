@@ -4,10 +4,19 @@ using MyKids.Api.Domain.Enums;
 namespace MyKids.Api.Features.Orders;
 
 /// <summary>Only product ids and quantities are accepted; prices always come from the database.</summary>
+/// <example>
+/// {
+///   "items": [
+///     { "productId": "00000000-0000-0000-0000-000000000001", "quantity": 1 }
+///   ]
+/// }
+/// </example>
 public sealed record CreateOrderRequest(IReadOnlyList<OrderItemRequest> Items);
 
+/// <summary>One line in a create-order request.</summary>
 public sealed record OrderItemRequest(Guid ProductId, int Quantity);
 
+/// <summary>Customer order list filters. Status is optional.</summary>
 public sealed class OrderQuery : PaginationQuery
 {
     public OrderStatus? Status { get; init; }

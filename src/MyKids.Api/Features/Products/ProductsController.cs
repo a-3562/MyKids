@@ -7,6 +7,7 @@ namespace MyKids.Api.Features.Products;
 
 [ApiController]
 [Route("products")]
+[Tags("Products")]
 public sealed class ProductsController(ProductService productService) : ControllerBase
 {
     /// <summary>Lists active products with search, filters, sorting and pagination.</summary>
