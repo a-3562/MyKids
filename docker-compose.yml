@@ -22,5 +22,24 @@ services:
       start_period: 30s
     restart: unless-stopped
 
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: mykids-api
+    ports:
+      - "8080:8080"
+    env_file:
+      - .env
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      # Inside the compose network the SQL host is the service name, not localhost.
+      ConnectionStrings__Default: Server=sqlserver,1433;Database=MyKids;User Id=sa;Password=${SA_PASSWORD};TrustServerCertificate=True;Encrypt=True
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    restart: unless-stopped
+
 volumes:
   mssql-data:
